@@ -4,15 +4,47 @@ Ridulian adds **Search by meaning** to Files (Nemo) on Linux Mint Cinnamon. If y
 
 ## Install on Linux Mint Cinnamon
 
-Ridulian 0.3.0 ships as two Debian packages. Download the Nemo client from this repository and the directory-index service from Semantic Engine. The service package targets amd64 systems with systemd and Python 3.12 or newer. [Ridulian releases](https://github.com/cj-torres/ridulian/releases) · [Semantic Engine releases](https://github.com/cj-torres/semantic-engine/releases)
+Download the Ridulian 0.3.0 Nemo client and the Semantic Engine 0.3.1 directory-index service. The service package targets amd64 systems with systemd and Python 3.12 or newer. [Ridulian client release](https://github.com/cj-torres/ridulian/releases/tag/v0.3.0) · [Directory service release](https://github.com/cj-torres/semantic-engine/releases/tag/v0.3.1)
 
-From the directory containing the two downloads, run
+From the directory containing both downloads, run
 
 ```sh
-sudo apt install ./ridulian-index_0.3.0_amd64.deb ./ridulian_0.3.0_all.deb
+sudo apt install ./ridulian-index_0.3.1_amd64.deb ./ridulian_0.3.0_all.deb
 ```
 
-The service obtains embeddings from your desktop InferenceD. Install and start InferenceD for the desktop user, then register the embedding model there. The service defaults in `/etc/ridulian/index.ini` select the model alias `harrier-0.6b` and socket `/run/user/{uid}/inferenced-0.4/inference.sock`. Model weights come from your InferenceD installation. [InferenceD installation and model management](https://github.com/cj-torres/inferenced)
+### Set up the embedding model
+
+The directory service requests embeddings from each desktop user’s InferenceD. If you already have the default `harrier-0.6b` profile registered, the service ships its tokenizer. For a new installation, the steps below use BGE-small, an English retrieval model available from InferenceD’s CPU catalog.
+
+Install and start InferenceD under the desktop account that will search. Open a shell in the InferenceD source checkout, using the same virtual environment you installed the daemon into. The example uses the default install location. [InferenceD service installation](https://github.com/cj-torres/inferenced#install-the-service)
+
+```sh
+venv="$HOME/.local/share/inferenced/venv"
+socket="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/inferenced-0.4/inference.sock"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/huggingface/hub"
+"$venv/bin/python" -m pip install ./packages/inference-client ./packages/hf-infget
+"$venv/bin/python" -m pip wheel --no-deps -w "$PWD/wheelhouse" ./packages/inferenced-recipe-text-embedding
+"$venv/bin/hf-infget" --socket "$socket" --cache-dir "$cache" install bge-small --wheelhouse "$PWD/wheelhouse"
+"$venv/bin/inference" --socket "$socket" inspect bge-small-en-v1.5
+```
+
+Give the directory service a tokenizer location that each desktop account can read. These two files come from the same pinned model snapshot that InferenceD downloaded. [BGE-small snapshot](https://huggingface.co/BAAI/bge-small-en-v1.5/tree/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a)
+
+```sh
+snapshot="$cache/models--BAAI--bge-small-en-v1.5/snapshots/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
+shared=/usr/local/share/ridulian/bge-small-en-v1.5
+sudo install -d -m 0755 "$shared"
+sudo install -m 0644 "$snapshot/tokenizer.json" "$snapshot/special_tokens_map.json" "$shared/"
+```
+
+Edit the existing `[directory]` section of `/etc/ridulian/index.ini`. Change `model` and add `tokenizer` as shown below.
+
+```ini
+model = bge-small-en-v1.5
+tokenizer = /usr/local/share/ridulian/bge-small-en-v1.5/tokenizer.json
+```
+
+On a shared desktop, register the same model with each user’s daemon. Each new search reads the service settings. If you change models after indexing, index the folder again so the saved passages and queries use the same vector space. [Directory service configuration](https://github.com/cj-torres/semantic-engine/blob/main/OPERATIONS.md)
 
 ## Search a folder
 
