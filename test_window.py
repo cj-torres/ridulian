@@ -63,7 +63,7 @@ class SearchDialog(unittest.TestCase):
         file.touch()
         fixture = self.root / "semantic"
         fixture.write_text("#!/usr/bin/python3\nimport json, sys\n"
-                           f"assert sys.argv[1:] == {['search', '--folder', str(self.root), '--limit', '30', '--', '--funding for tea?']!r}\n"
+                           f"assert sys.argv[1:] == {['directory-search', '--folder', str(self.root), '--limit', '30', '--', '--funding for tea?']!r}\n"
                            f"print({json.dumps([{'path': str(file), 'text': 'Tea budget for next year.'}])!r})\n")
         fixture.chmod(0o755)
         with patch.dict(os.environ, {"RIDULIAN_SEMANTIC_ENGINE": str(fixture), "RIDULIAN_SEMANTIC_CONFIG": ""}):

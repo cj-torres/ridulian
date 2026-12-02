@@ -56,15 +56,22 @@ class ScopeTest(unittest.TestCase):
                     self.assertEqual(len(list(index.discover(root, report))), 2)
                     self.assertTrue(report.limited)
 
-    def test_existing_registration_is_required_and_old_cli_does_no_writes(self):
-        with tempfile.TemporaryDirectory() as folder, patch.object(index, "semantic_argv", return_value=["fixture"]), \
-                patch.object(index, "check_result", return_value="ingest path") as call:
-            (Path(folder) / "a.md").write_text("data")
-            report = index.index_folder(folder)
-            self.assertEqual(report.indexed, 0)
-            self.assertEqual(report.failed, 1)
-            self.assertIn("Update Semantic Engine", report.errors[0])
-            self.assertEqual(call.call_count, 1)
+    def test_index_uses_only_directory_service_and_fails_closed_when_unavailable(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(index, "semantic_argv", return_value=["cli"]):
+            root = Path(directory)
+            file = root / "a.md"
+            file.write_text("fixture")
+            with patch.object(index, "check_result", side_effect=ValueError("directory service unavailable")) as call:
+                report = index.index_folder(root)
+                self.assertEqual(report.failed, 1)
+                self.assertEqual(report.indexed, 0)
+                call.assert_called_once_with(["cli", "directory-status", "--folder", str(root)], 20)
+            with patch.object(index, "check_result", side_effect=["{}", index.json.dumps({"path": str(file)})]) as call:
+                report = index.index_folder(root)
+                self.assertEqual(report.indexed, 1)
+                st = root.stat()
+                self.assertEqual(call.call_args.args[0], ["cli", "directory-ingest", "--folder", str(root),
+                                 "--folder-identity", f"{st.st_dev}:{st.st_ino}", "--", str(file)])
 
 
 if __name__ == "__main__":

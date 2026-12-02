@@ -29,7 +29,7 @@ def file_in_folder(root, candidate):
         if not file.is_relative_to(root):
             return None
         path = file.resolve(strict=True)
-        if path == file and path.is_file():
+        if path == file and path.is_file() and os.access(path, os.R_OK):
             return path
     except (OSError, RuntimeError, ValueError):
         pass
@@ -158,7 +158,7 @@ class SearchPanel(Gtk.Box):
             self.status.set_text(str(exc))
             return
         self.model.clear()
-        self.start([*command, "search", "--folder", str(self.root), "--limit", "30", "--", query], "search")
+        self.start([*command, "directory-search", "--folder", str(self.root), "--limit", "30", "--", query], "search")
 
     def index(self, *_):
         script = Path(__file__).resolve().with_name("index_folder.py")
@@ -202,9 +202,6 @@ class SearchPanel(Gtk.Box):
             self.status.set_text("Cancelled. Files already indexed remain searchable." if operation == "index" else "Search cancelled.")
             return
         try:
-            if operation == "search" and process.returncode == 2 and "--folder" in error:
-                raise ValueError("Folder search requires a newer Semantic Engine. Upgrade the engine "
-                                 "or set RIDULIAN_SEMANTIC_ENGINE to its updated executable.")
             if process.returncode and (operation != "index" or process.returncode != 1 or not output.strip()):
                 raise ValueError(error.strip() or f"{operation.capitalize()} exited with status {process.returncode}.")
             payload = json.loads(output)
@@ -242,7 +239,7 @@ class SearchPanel(Gtk.Box):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, prog="ridulian")
-    parser.add_argument("folder", type=Path)
+    parser.add_argument("folder", type=Path, nargs="?", default=Path.home())
     args = parser.parse_args()
     try:
         root = args.folder.expanduser().resolve(strict=True)
@@ -255,6 +252,30 @@ def main():
     window.set_icon_name("system-search")
     panel = SearchPanel(root)
     window.add(panel)
+    header = Gtk.HeaderBar(title="Search by meaning", show_close_button=True)
+    chooser = Gtk.FileChooserButton(title="Choose a directory to search",
+                                   action=Gtk.FileChooserAction.SELECT_FOLDER)
+    chooser.set_current_folder(str(root))
+    chooser.set_filename(str(root))
+    chooser.set_local_only(True)
+    chooser.set_tooltip_text("Choose the directory whose index you want to use")
+    def change_folder(button):
+        candidate = button.get_filename()
+        if candidate is None:
+            return
+        try:
+            selected = Path(candidate).resolve(strict=True)
+            if not selected.is_dir() or not os.access(selected, os.R_OK | os.X_OK):
+                raise ValueError("Select a readable local directory.")
+        except (OSError, RuntimeError, ValueError) as error:
+            window.get_child().status.set_text(str(error))
+            return
+        window.get_child().destroy()
+        window.add(SearchPanel(selected))
+    chooser.connect("file-set", change_folder)
+    header.pack_start(chooser)
+    window.set_titlebar(header)
+    header.show_all()
     window.connect("destroy", Gtk.main_quit)
     window.show()
     panel.entry.grab_focus()

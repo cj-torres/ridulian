@@ -7,14 +7,14 @@ import tempfile
 
 
 SOURCE = Path(__file__).resolve().parent
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 CONTROL = f"""Package: ridulian
 Version: {VERSION}
 Architecture: all
 Section: utils
 Priority: optional
 Maintainer: Ridulian maintainers <root@localhost>
-Depends: nemo, nemo-python | python-nemo, gir1.2-nemo-3.0, python3 (>= 3.11), python3-gi, gir1.2-gtk-3.0
+Depends: ridulian-index (>= 0.3.0), nemo, nemo-python | python-nemo, gir1.2-nemo-3.0, python3 (>= 3.11), python3-gi, gir1.2-gtk-3.0
 Description: Search local documents by meaning from the Nemo file manager
  Open a folder-scoped search dialog in Nemo and index a bounded set of
  documents with Semantic Engine and InferenceD.
@@ -30,6 +30,7 @@ def build():
         root = work / "package"
         files = {
             "usr/lib/python3/dist-packages/ridulian": ("__init__.py", "search_window.py", "index_folder.py"),
+            "usr/share/applications": ("ridulian.desktop",),
             "usr/share/nemo/actions": ("search-by-meaning-here.nemo_action", "search-by-meaning-folder.nemo_action"),
             "usr/share/nemo-python/extensions": ("ridulian_nemo.py",),
             "usr/share/doc/ridulian": ("README.md", "UPSTREAM.md", "LICENSE.Mesa", "LICENSE"),

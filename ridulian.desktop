@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Ridulian
+Comment=Search your documents by meaning
+Exec=ridulian
+Icon=system-search
+Categories=Utility;FileTools;
+Terminal=false

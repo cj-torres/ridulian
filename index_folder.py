@@ -57,7 +57,7 @@ def semantic_command():
     else:
         data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
         workspace = Path(__file__).resolve().parent.parent
-        candidates = []
+        candidates = [Path("/usr/lib/ridulian-index/semantic-engine")]
         for name in ("semantic-engine", "loa-semantic"):
             candidates.append(workspace / name)
             installed = shutil.which(name)
@@ -167,15 +167,12 @@ def index_folder(selected):
             raise ValueError("Choose a local folder to index.")
         identity = f"{root_info.st_dev}:{root_info.st_ino}"
         cli = semantic_argv()
-        help_text = check_result([*cli, "ingest", "--help"], 15)
-        if "--folder-identity" not in help_text or "--if-changed" not in help_text:
-            raise ValueError("Update Semantic Engine to a release supporting ingest --folder-identity and --if-changed.")
-        check_result([*cli, "status"], 15)
+        check_result([*cli, "directory-status", "--folder", str(root)], 20)
         for path in discover(root, result):
             try:
                 receipt = json.loads(check_result(
-                    [*cli, "ingest", "--folder", str(root), "--folder-identity", identity,
-                     "--if-changed", "--", str(path)], 300))
+                    [*cli, "directory-ingest", "--folder", str(root), "--folder-identity", identity,
+                     "--", str(path)], 300))
                 if not isinstance(receipt, dict) or receipt.get("path") != str(path):
                     raise ValueError("Semantic Engine returned an unexpected document receipt.")
                 if receipt.get("unchanged"):
@@ -196,7 +193,7 @@ def index_folder(selected):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("folder", type=Path)
+    parser.add_argument("folder", type=Path, nargs="?", default=Path.home())
     result = index_folder(parser.parse_args().folder)
     print(json.dumps(asdict(result), ensure_ascii=False))
     return int(bool(result.failed or result.limited))
