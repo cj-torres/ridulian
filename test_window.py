@@ -10,7 +10,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from search_window import Gio, GLib, Gtk, SearchPanel, index_summary, ranked_files
+from search_window import Gio, GLib, Gtk, SearchPanel, index_summary, main, ranked_files
 from ridulian_nemo import Nemo, RidulianLocation
 
 
@@ -80,6 +80,27 @@ class SearchDialog(unittest.TestCase):
             file.unlink()
             self.window.open_button.clicked()
             self.assertEqual(launch.call_count, 2)
+
+    def test_standalone_opens_home_and_switches_directory(self):
+        target = self.root / "selected folder"
+        target.mkdir()
+
+        def inspect():
+            window = next(w for w in Gtk.Window.list_toplevels()
+                          if w.get_title() == "Search by meaning" and isinstance(w.get_child(), SearchPanel))
+            try:
+                self.assertEqual(window.get_child().root, self.root)
+                chooser = next(w for w in window.get_titlebar().get_children() if isinstance(w, Gtk.FileChooserButton))
+                with patch.object(chooser, "get_filename", return_value=str(target)):
+                    chooser.emit("file-set")
+                self.assertEqual(window.get_child().root, target)
+                self.assertIsNone(window.get_child().process)
+            finally:
+                window.destroy()
+
+        with patch.dict(os.environ, {"HOME": str(self.root)}), patch.object(sys, "argv", ["ridulian"]), \
+                patch.object(Gtk, "main", side_effect=inspect), patch.object(Gtk, "main_quit"):
+            main()
 
     def test_partial_index_and_cancel(self):
         report = dict(discovered=2, indexed=1, skipped=0, failed=1, limited=False,
