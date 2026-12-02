@@ -1,25 +1,50 @@
-# Ridulian Search
+# Ridulian
 
-Search the meaning of documents from **Files** (Nemo) on Linux Mint Cinnamon. Ridulian is a document-search fork of Mesa that uses Semantic Engine to index and retrieve passages. The Ridulian Index system service stores a Qdrant collection for each indexed directory. InferenceD runs the embedding model. Its name comes from the ridulian crystal paper on which Leto II’s journals were preserved. [Mesa lineage](UPSTREAM.md) · [Frank Herbert’s opening to *God Emperor of Dune*](https://www.penguinrandomhouseretail.com/book/?isbn=9780593098257)
+Ridulian adds **Search by meaning** to Files (Nemo) on Linux Mint Cinnamon. If you remember discussing an orchard lease but forget the filename, search the folder for “who agreed to renew the lease?” Ridulian shows the matching passages and lets you open the file or its containing directory.
 
-## Use in Files
+## Install on Linux Mint Cinnamon
 
-Open a local folder in Nemo and expand **Search by meaning…**. You can also use the context menu on a folder or its background. Enter a phrase describing what you remember. Each result identifies an existing file and gives its strongest matching passage among the retrieved results. Open the file or its containing directory. Open **Ridulian** from the application menu or run `ridulian` to start in your home directory, then use the folder selector to switch directories. Searching reads the index. Choose **Index this folder** when you want to add documents or refresh changed ones.
+Ridulian 0.3.0 ships as two Debian packages. Download the Nemo client from this repository and the directory-index service from Semantic Engine. The service package targets amd64 systems with systemd and Python 3.12 or newer. [Ridulian releases](https://github.com/cj-torres/ridulian/releases) · [Semantic Engine releases](https://github.com/cj-torres/semantic-engine/releases)
 
-The first release indexes text and common document formats such as Markdown, PDF, HTML, Word, EPUB and email. Discovery skips hidden entries, symbolic links, filesystem boundaries and recognized dependency and cache trees. Each indexing pass examines up to 4,096 entries, traverses six directory levels and submits up to 64 documents, with limits of 8 MiB per source and 64 MiB combined. The window reports incomplete coverage and file-level errors. For a large tree, select smaller subfolders and index each. Unchanged document bytes under the same embedding profile can reuse the existing index. Search checks that the returned file still has the indexed content.
-
-## Installation and storage
-
-Install both local packages on the Cinnamon desktop with `sudo apt install ./ridulian-index_*_amd64.deb ./ridulian_0.3.0_all.deb`. Close and reopen Files after installing its extension. The system service owns the Qdrant database. Each person uses their normal Linux login to index and search. Select **Index this folder** in each directory you want to index. Searching a subfolder also finds eligible files indexed from its parent directories.
-
-The directory service checks the requesting user's present access to the folder and each document before returning passages. Grants, revocations, changed files and deleted files are evaluated on the next search. The daemon keeps its Qdrant credentials and storage separate from users' Sapho collections. Earlier personal indexes can be populated in the directory service by indexing the source folders again.
-
-`RIDULIAN_SEMANTIC_ENGINE` selects an alternate absolute CLI path. The CLI must support `directory-status`, `directory-ingest` and `directory-search`. `RIDULIAN_INDEX_SOCKET` selects a different broker socket for development. The package uses the system CLI at `/usr/lib/ridulian-index/semantic-engine` by default. A missing service is reported in the panel.
+From the directory containing the two downloads, run
 
 ```sh
-python3 package.py
-/usr/bin/python3 search_window.py
-python3 index_folder.py -- "/path/to/chosen folder"
+sudo apt install ./ridulian-index_0.3.0_amd64.deb ./ridulian_0.3.0_all.deb
 ```
 
-Clone the independent fork with `git clone /path/to/ridulian-0.3.0.bundle ridulian`. The release descends from the included Mesa v0.1.3 tag.
+The service obtains embeddings from your desktop InferenceD. Install and start InferenceD for the desktop user, then register the embedding model there. The service defaults in `/etc/ridulian/index.ini` select the model alias `harrier-0.6b` and socket `/run/user/{uid}/inferenced-0.4/inference.sock`. Model weights come from your InferenceD installation. [InferenceD installation and model management](https://github.com/cj-torres/inferenced)
+
+## Search a folder
+
+1. Reopen Files and navigate to a local folder. Expand **Search by meaning…** and select **Index this folder**. Indexing extracts text from formats including Markdown, Word, PDF, EPUB and email.
+2. Enter a phrase and select a result to read its matching passage or open the document.
+3. Use **Index this folder** again after editing or adding files. Launch `ridulian` from a terminal or application menu to begin in your home folder and switch folders.
+
+The service stores directory indexes under `/var/lib/ridulian` by default. On each query the service checks the requesting user’s directory and file permissions and verifies the live file contents before returning a passage. Removing a user’s access to a file removes that file from their next search. Searching inside a subfolder also finds eligible documents indexed from accessible ancestor folders.
+
+Each scan examines up to 4,096 entries, descends six directory levels and submits up to 64 documents. Files must be at most 8 MiB each and total inputs at most 64 MiB. Discovery skips hidden entries, symlinks, mount boundaries and common dependency directories. If the window reports partial coverage, select a smaller subfolder and index it.
+
+## Related projects
+
+| Project | Role in a search |
+| --- | --- |
+| [Semantic Engine](https://github.com/cj-torres/semantic-engine) | Ridulian calls its directory CLI. The system broker authorizes access, indexes passages and ranks them using a private Qdrant database. |
+| [InferenceD](https://github.com/cj-torres/inferenced) | Runs the embedding model for Semantic Engine over the desktop user’s Unix socket. |
+| [LOA](https://github.com/cj-torres/LOA) | Exposes these directory indexes to MCP clients with the additional limits of the selected LOA workspace. The Nemo extension can run independently of LOA. |
+
+## Build and test the client
+
+```sh
+git clone https://github.com/cj-torres/ridulian.git
+cd ridulian
+python3 package.py
+/usr/bin/python3 -m unittest test_discovery test_window
+```
+
+The packager uses `dpkg-deb` and writes `dist/ridulian_0.3.0_all.deb`. The window tests use GTK 3, PyGObject, the Nemo 3.0 introspection library and a graphical display. To try the window from the checkout on a configured desktop, run `/usr/bin/python3 search_window.py`. For command-line indexing, use `python3 index_folder.py -- "/path/to/folder"`.
+
+The installed CLI path is `/usr/lib/ridulian-index/semantic-engine`. Set `RIDULIAN_SEMANTIC_ENGINE` to the absolute path of a compatible CLI for development, or `RIDULIAN_INDEX_SOCKET` to an alternate broker socket. If the panel reports an unavailable service, check the socket with `systemctl status ridulian-index.socket`.
+
+## Origins
+
+Ridulian adapts Mesa’s folder-discovery rules from v0.1.3. Its name refers to the ridulian crystal paper used for Leto II’s journals in Frank Herbert’s *God Emperor of Dune*. [Mesa fork and upstream license](UPSTREAM.md)
