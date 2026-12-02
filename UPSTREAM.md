@@ -1,0 +1,7 @@
+# Mesa fork and attribution
+
+Ridulian Search forks [Mesa](https://github.com/biantsh/mesa) at [v0.1.3, commit b8fc4f70051cf3bc53c7c2b177e65222055252c8](https://github.com/biantsh/mesa/tree/b8fc4f70051cf3bc53c7c2b177e65222055252c8). The local source bundle includes the release tag and the upstream history that leads to the Ridulian branch.
+
+The folder exclusions in `index_folder.py` are a Python adaptation of Mesa’s `is_others_folder`. They preserve the unconditional dependency-folder names, cache markers, build-folder checks against parent manifests, and special cases for Go, Ruby, PHP and R dependency trees. The upstream copyright and MIT license accompany the source and binary distribution. [Original source](https://github.com/biantsh/mesa/blob/b8fc4f70051cf3bc53c7c2b177e65222055252c8/app/src-tauri/src/code_scope.rs#L31-L95) · [Upstream license](LICENSE.Mesa)
+
+Ridulian changes the architecture substantially. Nemo provides the user entry point. Folder discovery begins on an explicit indexing request and stays within the chosen tree. LOA Semantic owns extraction, embeddings in its registered SQLite store, scope enforcement and ranked retrieval. InferenceD runs the model. The original Mesa Tauri UI, home survey, periodic crawler, media encoders and standalone vector store are absent from the Ridulian release tree. The release supports document passages. Mesa’s upstream history remains available for comparison and future adaptations.

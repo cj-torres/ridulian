@@ -1,141 +1,27 @@
-<p align="center">
-  <img src="app/src-tauri/icons/mesa.svg" alt="" width="96">
-</p>
+# Ridulian Search
 
-<h1 align="center">Mesa</h1>
+Search the meaning of documents from **Files** (Nemo) on Linux Mint Cinnamon. Ridulian is a document-search fork of Mesa that uses LOA Semantic’s existing index and InferenceD’s embedding models. Its name comes from the ridulian crystal paper on which Leto II’s journals were preserved. [Mesa lineage](UPSTREAM.md) · [Frank Herbert’s opening to *God Emperor of Dune*](https://www.penguinrandomhouseretail.com/book/?isbn=9780593098257)
 
-<p align="center">
-  <strong>Find anything in your files.</strong><br>
-  Search your documents, pictures, videos, recordings and code by what they say, show or sound like.
-</p>
+## Use in Files
 
-<p align="center">
-  <a href="https://mesa.page">Website</a> ·
-  <a href="https://github.com/biantsh/mesa/releases/latest">Download</a> ·
-  <a href="#how-it-works">How it works</a>
-</p>
+Open a local folder in Nemo and expand **Search by meaning…**. You can also use the context menu on a folder or its background. Enter a phrase describing what you remember. Each result identifies an existing file and gives its strongest matching passage among the retrieved results. Open the file or its containing directory. Searching reads the index. Choose **Index this folder** when you want to add documents or refresh changed ones.
 
-<p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/demo-dark.webp">
-  <img alt="Mesa searching: a description finds a photo and similar ones, a search finds a slide inside a deck, and a dropped chart finds the code that drew it." src="docs/demo-light.webp">
-</picture>
-</p>
+The first release indexes text and common document formats such as Markdown, PDF, HTML, Word, EPUB and email. Discovery skips hidden entries, symbolic links, filesystem boundaries and recognized dependency and cache trees. Each indexing pass examines up to 4,096 entries, traverses six directory levels and submits up to 64 documents, with limits of 8 MiB per source and 64 MiB combined. The window reports incomplete coverage and file-level errors. For a large tree, select smaller subfolders and index each. Unchanged document bytes under the same embedding profile can reuse the existing index. Changed sources with existing manual tags require explicit reconciliation. Search checks that the returned file still has the indexed content.
 
----
+## Required backend
 
-Mesa is a desktop search app for Windows, macOS and Linux. Instead of matching file names, it searches what's inside your files:
+Install or select the LOA Semantic CLI version with `search --folder` and `ingest --folder-identity --if-changed` from the matching LOA workspace. It requires the registered SQLite database, selected embedding model/tokenizer and InferenceD socket used by LOA. The LOA workspace’s ordinary-user installer releases the CLI and MCP server together. In a checkout, the integration also works with the workspace’s own `loa-semantic` launcher. Run `loa-semantic status` to see the registered database and profile. If this is a new installation, use `loa-semantic register-db /absolute/path/to/semantic.sqlite3` to initialize the index.
 
-- **Search by meaning.** Describe what a file shows, says or sounds like: *"receipt from the hardware store"*, *"dog running on a beach"*, *"rain on a window"*.
+The file-manager package uses `RIDULIAN_LOA_SEMANTIC` when set to the absolute path of a launcher. Otherwise it checks the parent workspace, PATH and the ordinary-user LOA installation. `RIDULIAN_SEMANTIC_CONFIG` can select an alternate semantic registration for a session.
 
-- **Drop to search.** Drop a photo, song or document onto Mesa to find ones similar to it.
-
-- **Combine clues.** Mix words with file types and dates: *"photo of my dog at the beach in 2024"*.
-
-- **Open from anywhere.** Press a shortcut (default: <kbd>Alt</kbd>+<kbd>Space</kbd>, or <kbd>⌥</kbd>+<kbd>Space</kbd> on macOS) for a quick search window over whatever you're doing.
-
-## How it works
-
-Mesa is built on Google's [EmbeddingGemma 2](https://huggingface.co/ggml-org/embeddinggemma-2-GGUF). It understands text, pictures and sound, and turns them into vectors (points) in one shared space. A photo of a dog on a beach lands near the words *"dog at the beach"*, a recording of waves lands near a photo of the sea, and so on.
-
-<p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/meaning-map-dark.svg">
-  <img alt="Files and searches as points in one shared space: the search 'dog at the beach' is closest to a dog photo, a beach video and a text note about the same thing; files about the sea sit nearby, and work files sit far away." src="docs/meaning-map-light.svg">
-</picture>
-</p>
-
-When a file is indexed, it turns into one or more of those vectors:
-
-- **Documents** and **code** are split into passages, and each passage gets its own vector.
-- **Pictures** get a vector for what they show. Text in them, like screenshots and scans, is read with [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR)'s PP-OCRv6 models, so you can search for it too.
-- **Videos** are sampled about every 10 seconds, and each frame gets a vector.
-- **Audio** is cut into short clips spread across the recording.
-
-When you search, Mesa parses your natural language prompt into a structured query. *"photo of my dog at the beach in 2024"* becomes:
-
-```json
-{
-  "fileType": "Image",
-  "dateRange": ["Jan 2024", "Dec 2024"],
-  "query": "dog at the beach"
-}
-```
-
-The query (along with any attached files) gets turned into a vector, while the other fields act as filters. The files whose indexed vectors are closest to the query are then listed as final results.
-
-<p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/how-it-works-dark.svg">
-  <img alt="How Mesa indexes files and answers searches." src="docs/how-it-works-light.svg">
-</picture>
-</p>
-
-All of this happens locally on your computer, with EmbeddingGemma 2 running through [llama.cpp](https://github.com/ggml-org/llama.cpp).
-
-## Download and install
-
-Get the latest version from the [Releases page](https://github.com/biantsh/mesa/releases/latest).
-
-| System | Requirements | Download |
-|---|---|---|
-| **Windows** | Windows 10 or 11, x64 | `.exe` installer or portable `.zip` |
-| **macOS** | macOS 13 or later, Apple silicon | `.dmg` disk image |
-| **Linux** | Ubuntu 22.04 or later, or equivalent, x64 | `.deb`, `.rpm` or `.AppImage` |
-
-When the app first starts, it downloads its models. Then, on the *Index* page, choose what to include: everything in your user folder, or specific folders and file types in the advanced view.
-
-Indexing runs in the background at low priority by default, so it doesn't slow down your other processes.
-
-## Build from source
-
-Mesa is a [Tauri](https://tauri.app) app, with a Rust backend and a React/TypeScript interface. Search runs on [llama.cpp](https://github.com/ggml-org/llama.cpp), which is built from source along with the app.
-
-### Prerequisites
-
-- **All systems:** [Node.js](https://nodejs.org) 24, [Rust](https://rustup.rs) 1.96 or later, and [CMake](https://cmake.org)
-- **Windows:** [VS Build Tools](https://visualstudio.microsoft.com/downloads/) (C++) and [Vulkan SDK](https://vulkan.lunarg.com)
-- **macOS:** Xcode Command Line Tools
-- **Linux:** the system packages below
-
-<details>
-<summary>Linux packages (Ubuntu)</summary>
+The local release also provides `loa-workspace-ridulian-local.tar.gz`, built with the workspace installer for this Mint machine. Extract it into a folder of your choice. To try the updated commands alongside an existing installation, set `RIDULIAN_LOA_SEMANTIC` to the extracted `loa-workspace-ridulian/semantic/loa-semantic` and `MENTAT_LOA_CLI` to the extracted `loa-workspace-ridulian/loa-cli` in the environment of the application you start. Both use the existing user configuration, InferenceD installation and LOA Python environment. To make the new tools the normal desktop defaults, release the updated LOA source with its usual ordinary-user `install.py`.
 
 ```sh
-sudo apt install \
-  build-essential \
-  git \
-  gstreamer1.0-plugins-good \
-  libayatana-appindicator3-dev \
-  libgstreamer-plugins-base1.0-dev \
-  libgstreamer1.0-dev \
-  libheif-dev \
-  librsvg2-dev \
-  libssl-dev \
-  libvulkan-dev \
-  libwebkit2gtk-4.1-dev \
-  pkg-config \
-  python3
+python3 package.py
+/usr/bin/python3 search_window.py -- "/path/to/chosen folder"
+python3 index_folder.py -- "/path/to/chosen folder"
 ```
 
-Building the AppImage also needs `meson`, `ninja-build`, `nasm` and `patchelf`.
+Open `dist/ridulian_0.1.0_all.deb` in Mint’s package installer to add the Files integration. For model clients, LOA exposes `loa_semantic_search_passages`. Supply the configured location ID, a folder relative to it, a query and a result limit. That search uses LOA’s existing read permissions and the same model-bound passage index. Sapho’s reviewed thoughts remain in its own named collection.
 
-</details>
-
-### Build and run
-
-```sh
-git clone https://github.com/biantsh/mesa.git
-cd mesa/app
-
-npm ci
-
-npm run build:runtime   # builds llama.cpp, and ONNX Runtime on Linux
-npm run tauri dev       # run in development mode
-```
-
-To build installers for your system, run `npm run tauri build`.
-
-## License
-
-Mesa is released under the [MIT License](LICENSE). Third-party components and their licenses are listed in the app: click *MIT License* in the bottom corner of the main window.
+The companion local source release is a Git bundle. Clone it with `git clone /path/to/ridulian-0.1.0.bundle ridulian`. The checked-out Ridulian commit descends from the included Mesa v0.1.3 tag. The fork can be worked on independently of the LOA workspace.

@@ -1,0 +1,10 @@
+[Nemo Action]
+Name=Search by meaning…
+Comment=Search indexed documents in the selected folder and its subfolders
+Exec=ridulian -- %F
+Icon-Name=system-search
+Selection=s
+Extensions=dir;
+UriScheme=file
+Quote=single
+Dependencies=ridulian;

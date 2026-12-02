@@ -1,15 +1,2 @@
-node_modules
-dist
-
-app/src-tauri/gen/schemas
-app/src-tauri/target
-app/src-tauri/runtime
-
-*.tsbuildinfo
-
+/dist/
 __pycache__/
-.idea
-
-site/.astro
-
-.DS_Store
