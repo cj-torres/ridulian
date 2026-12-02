@@ -38,11 +38,11 @@ def file_in_folder(root, candidate):
 
 def ranked_files(root, passages):
     if not isinstance(passages, list):
-        raise ValueError("LOA Semantic returned an unrecognized list of matches.")
+        raise ValueError("Semantic Engine returned an unrecognized list of matches.")
     seen = set()
     for passage in passages:
         if not isinstance(passage, dict) or not isinstance(passage.get("text"), str):
-            raise ValueError("LOA Semantic returned an unrecognized passage.")
+            raise ValueError("Semantic Engine returned an unrecognized passage.")
         path = file_in_folder(root, passage.get("path"))
         if path is not None and path not in seen:
             seen.add(path)
@@ -203,8 +203,8 @@ class SearchPanel(Gtk.Box):
             return
         try:
             if operation == "search" and process.returncode == 2 and "--folder" in error:
-                raise ValueError("This LOA Semantic CLI does not support folder search. Upgrade the LOA workspace "
-                                 "or point RIDULIAN_LOA_SEMANTIC at the updated loa-semantic executable.")
+                raise ValueError("Folder search requires a newer Semantic Engine. Upgrade the engine "
+                                 "or set RIDULIAN_SEMANTIC_ENGINE to its updated executable.")
             if process.returncode and (operation != "index" or process.returncode != 1 or not output.strip()):
                 raise ValueError(error.strip() or f"{operation.capitalize()} exited with status {process.returncode}.")
             payload = json.loads(output)

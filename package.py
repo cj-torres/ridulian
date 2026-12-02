@@ -7,7 +7,7 @@ import tempfile
 
 
 SOURCE = Path(__file__).resolve().parent
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 CONTROL = f"""Package: ridulian
 Version: {VERSION}
 Architecture: all
@@ -17,7 +17,7 @@ Maintainer: Ridulian maintainers <root@localhost>
 Depends: nemo, nemo-python | python-nemo, gir1.2-nemo-3.0, python3 (>= 3.11), python3-gi, gir1.2-gtk-3.0
 Description: Search local documents by meaning from the Nemo file manager
  Open a folder-scoped search dialog in Nemo and index a bounded set of
- documents with a separately configured LOA Semantic and InferenceD.
+ documents with Semantic Engine and InferenceD.
 """
 
 

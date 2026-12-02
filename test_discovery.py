@@ -1,5 +1,6 @@
 """Regression checks for the Mesa-derived scope and fixed scan budgets."""
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,6 +10,21 @@ import index_folder as index
 
 
 class ScopeTest(unittest.TestCase):
+    def test_command_prefers_independent_engine_and_honors_older_explicit_override(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            canonical = root / "semantic-engine"
+            legacy = root / "loa-semantic"
+            for path in (canonical, legacy):
+                path.touch(mode=0o755)
+            with patch.object(index, "__file__", str(root / "src/ridulian/index_folder.py")), \
+                    patch.dict(os.environ, {"PATH": tmp, "XDG_DATA_HOME": tmp}, clear=True):
+                self.assertEqual(index.semantic_command(), str(canonical))
+                os.environ["RIDULIAN_LOA_SEMANTIC"] = str(legacy)
+                self.assertEqual(index.semantic_command(), str(legacy))
+                os.environ["RIDULIAN_SEMANTIC_ENGINE"] = str(canonical)
+                self.assertEqual(index.semantic_command(), str(canonical))
+
     def test_mesa_build_and_package_rules_skip_only_matching_folders(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -47,7 +63,7 @@ class ScopeTest(unittest.TestCase):
             report = index.index_folder(folder)
             self.assertEqual(report.indexed, 0)
             self.assertEqual(report.failed, 1)
-            self.assertIn("Update LOA Semantic", report.errors[0])
+            self.assertIn("Update Semantic Engine", report.errors[0])
             self.assertEqual(call.call_count, 1)
 
 

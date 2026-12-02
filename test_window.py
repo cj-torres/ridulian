@@ -66,7 +66,7 @@ class SearchDialog(unittest.TestCase):
                            f"assert sys.argv[1:] == {['search', '--folder', str(self.root), '--limit', '30', '--', '--funding for tea?']!r}\n"
                            f"print({json.dumps([{'path': str(file), 'text': 'Tea budget for next year.'}])!r})\n")
         fixture.chmod(0o755)
-        with patch.dict(os.environ, {"RIDULIAN_LOA_SEMANTIC": str(fixture), "RIDULIAN_SEMANTIC_CONFIG": ""}):
+        with patch.dict(os.environ, {"RIDULIAN_SEMANTIC_ENGINE": str(fixture), "RIDULIAN_SEMANTIC_CONFIG": ""}):
             self.window.entry.set_text("--funding for tea?")
             self.window.entry.emit("activate")
             self.settle()

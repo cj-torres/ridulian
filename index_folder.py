@@ -1,4 +1,4 @@
-"""Index documents from one chosen folder through LOA Semantic."""
+"""Index documents from one chosen folder through Semantic Engine."""
 
 import argparse
 from dataclasses import asdict, dataclass, field
@@ -51,20 +51,23 @@ def excluded_directory(directory):
 
 
 def semantic_command():
-    configured = os.environ.get("RIDULIAN_LOA_SEMANTIC")
+    configured = os.environ.get("RIDULIAN_SEMANTIC_ENGINE") or os.environ.get("RIDULIAN_LOA_SEMANTIC")
     if configured:
         candidates = [Path(configured)]
     else:
         data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
-        candidates = [Path(__file__).resolve().parent.parent / "loa-semantic"]
-        installed = shutil.which("loa-semantic")
-        if installed:
-            candidates.append(Path(installed))
-        candidates.append(data / "loa-workspace/current/semantic/loa-semantic")
+        workspace = Path(__file__).resolve().parent.parent
+        candidates = []
+        for name in ("semantic-engine", "loa-semantic"):
+            candidates.append(workspace / name)
+            installed = shutil.which(name)
+            if installed:
+                candidates.append(Path(installed))
+            candidates.append(data / "loa-workspace/current/semantic" / name)
     for candidate in candidates:
         if candidate.is_absolute() and candidate.is_file() and os.access(candidate, os.X_OK):
             return str(candidate)
-    raise ValueError("Install LOA Semantic or set RIDULIAN_LOA_SEMANTIC to its absolute executable path.")
+    raise ValueError("Install Semantic Engine or set RIDULIAN_SEMANTIC_ENGINE to its absolute executable path.")
 
 
 def semantic_argv():
@@ -151,7 +154,7 @@ def check_result(args, timeout):
     completed = subprocess.run(args, stdin=subprocess.DEVNULL, encoding="utf-8", errors="replace",
                                capture_output=True, timeout=timeout)
     if completed.returncode:
-        raise ValueError(completed.stderr.strip()[:350] or "LOA Semantic returned an error.")
+        raise ValueError(completed.stderr.strip()[:350] or "Semantic Engine returned an error.")
     return completed.stdout
 
 
@@ -166,7 +169,7 @@ def index_folder(selected):
         cli = semantic_argv()
         help_text = check_result([*cli, "ingest", "--help"], 15)
         if "--folder-identity" not in help_text or "--if-changed" not in help_text:
-            raise ValueError("Update LOA Semantic to a release supporting ingest --folder-identity and --if-changed.")
+            raise ValueError("Update Semantic Engine to a release supporting ingest --folder-identity and --if-changed.")
         check_result([*cli, "status"], 15)
         for path in discover(root, result):
             try:
@@ -174,11 +177,11 @@ def index_folder(selected):
                     [*cli, "ingest", "--folder", str(root), "--folder-identity", identity,
                      "--if-changed", "--", str(path)], 300))
                 if not isinstance(receipt, dict) or receipt.get("path") != str(path):
-                    raise ValueError("LOA Semantic returned an unexpected document receipt.")
+                    raise ValueError("Semantic Engine returned an unexpected document receipt.")
                 if receipt.get("unchanged"):
                     result.skipped += 1
                 elif receipt.get("skipped"):
-                    reason = receipt.get("reason") or "Skipped by LOA Semantic."
+                    reason = receipt.get("reason") or "Skipped by Semantic Engine."
                     if reason == "manual_tags":
                         reason = "Changed document has manual tags. Reconcile its tags before replacing the indexed copy."
                     result.error(f"{path.name}: {reason}")

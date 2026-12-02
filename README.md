@@ -1,6 +1,6 @@
 # Ridulian Search
 
-Search the meaning of documents from **Files** (Nemo) on Linux Mint Cinnamon. Ridulian is a document-search fork of Mesa that uses LOA Semantic’s existing index and InferenceD’s embedding models. Its name comes from the ridulian crystal paper on which Leto II’s journals were preserved. [Mesa lineage](UPSTREAM.md) · [Frank Herbert’s opening to *God Emperor of Dune*](https://www.penguinrandomhouseretail.com/book/?isbn=9780593098257)
+Search the meaning of documents from **Files** (Nemo) on Linux Mint Cinnamon. Ridulian is a document-search fork of Mesa that uses Semantic Engine to index and retrieve passages. LOA Semantic queries the same index through MCP, and InferenceD runs the embedding model. Its name comes from the ridulian crystal paper on which Leto II’s journals were preserved. [Mesa lineage](UPSTREAM.md) · [Frank Herbert’s opening to *God Emperor of Dune*](https://www.penguinrandomhouseretail.com/book/?isbn=9780593098257)
 
 ## Use in Files
 
@@ -10,11 +10,13 @@ The first release indexes text and common document formats such as Markdown, PDF
 
 ## Required backend
 
-Install or select the LOA Semantic CLI version with `search --folder` and `ingest --folder-identity --if-changed` from the matching LOA workspace. It requires the registered SQLite database, selected embedding model/tokenizer and InferenceD socket used by LOA. The LOA workspace’s ordinary-user installer releases the CLI and MCP server together. In a checkout, the integration also works with the workspace’s own `loa-semantic` launcher. Run `loa-semantic status` to see the registered database and profile. If this is a new installation, use `loa-semantic register-db /absolute/path/to/semantic.sqlite3` to initialize the index.
+Ridulian calls `semantic-engine` directly. Install the standalone engine wheel in the Python environment you use with InferenceD, or use the engine packaged in the matching LOA workspace release. Supply the registered embedding model, its matching tokenizer assets and the InferenceD socket. Run `semantic-engine status` to inspect the selected document backend and model.
 
-The file-manager package uses `RIDULIAN_LOA_SEMANTIC` when set to the absolute path of a launcher. Otherwise it checks the parent workspace, PATH and the ordinary-user LOA installation. `RIDULIAN_SEMANTIC_CONFIG` can select an alternate semantic registration for a session.
+For a Qdrant document index, choose a namespace on your local Qdrant server and run `semantic-engine register-qdrant --url http://127.0.0.1:6333 --namespace ridulian`. To use a SQLite file for documents on a fresh installation, run `semantic-engine register-db /absolute/path/to/semantic.sqlite3`. The engine keeps existing SQLite registrations usable. When Qdrant is already selected for documents, `register-db` registers the SQLite file used for named collections such as Sapho’s. Add `--use-for-documents` to switch document searches to that file. Selecting a backend leaves the documents already indexed in the other backend there. Use **Index this folder** to populate the selected index.
 
-The local release also provides `loa-workspace-ridulian-local.tar.gz`, built with the workspace installer for this Mint machine. Extract it into a folder of your choice. To try the updated commands alongside an existing installation, set `RIDULIAN_LOA_SEMANTIC` to the extracted `loa-workspace-ridulian/semantic/loa-semantic` and `MENTAT_LOA_CLI` to the extracted `loa-workspace-ridulian/loa-cli` in the environment of the application you start. Both use the existing user configuration, InferenceD installation and LOA Python environment. To make the new tools the normal desktop defaults, release the updated LOA source with its usual ordinary-user `install.py`.
+Set `RIDULIAN_SEMANTIC_ENGINE` to the absolute path of an engine launcher to select it explicitly. Existing `RIDULIAN_LOA_SEMANTIC` settings remain valid when the new variable is unset. By default Ridulian looks for `semantic-engine` in the parent workspace, on PATH and in the ordinary-user LOA installation, then tries the older `loa-semantic` launcher. Set `RIDULIAN_SEMANTIC_CONFIG` to the same registration file used by LOA MCP if you use a custom configuration. LOA MCP reads `semantic.ini` beside its `workspace.json`; the CLI accepts `--config /path/to/semantic.ini` before the subcommand.
+
+The local release includes `loa-workspace-semantic-engine-local.tar.gz`. Extract it into a folder of your choice. To try the bundled version alongside an existing installation, set `RIDULIAN_SEMANTIC_ENGINE` to the absolute path of `loa-workspace-semantic-engine/semantic/semantic-engine` in the desktop application's environment. The corresponding Mentat backend override is `MENTAT_LOA_CLI`, pointing to `loa-workspace-semantic-engine/loa-cli`. Use the ordinary-user workspace `install.py` to stage a normal versioned release.
 
 ```sh
 python3 package.py
@@ -22,6 +24,6 @@ python3 package.py
 python3 index_folder.py -- "/path/to/chosen folder"
 ```
 
-Open `dist/ridulian_0.1.0_all.deb` in Mint’s package installer to add the Files integration. For model clients, LOA exposes `loa_semantic_search_passages`. Supply the configured location ID, a folder relative to it, a query and a result limit. That search uses LOA’s existing read permissions and the same model-bound passage index. Sapho’s reviewed thoughts remain in its own named collection.
+Open `dist/ridulian_0.2.0_all.deb` in Mint’s package installer to add the Files integration. For model clients, LOA exposes `loa_semantic_search_passages`. Supply the configured location ID, a folder relative to it, a query and a result limit. That search uses LOA’s existing read permissions and the same model-bound passage index. Sapho’s reviewed thoughts remain in its own named collection.
 
-The companion local source release is a Git bundle. Clone it with `git clone /path/to/ridulian-0.1.0.bundle ridulian`. The checked-out Ridulian commit descends from the included Mesa v0.1.3 tag. The fork can be worked on independently of the LOA workspace.
+The companion local source release is a Git bundle. Clone it with `git clone /path/to/ridulian-0.2.0.bundle ridulian`. The checked-out Ridulian commit descends from the included Mesa v0.1.3 tag. The fork can be worked on independently of the LOA workspace.
