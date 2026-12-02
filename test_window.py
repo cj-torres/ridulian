@@ -131,8 +131,12 @@ class SearchDialog(unittest.TestCase):
         parent.show()
         self.assertFalse(control.get_expanded())
         self.assertIsNone(control.get_child())
-        with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]), *sys.path]):
-            control.set_expanded(True)
+        # Nemo imports the installed Python package by name. Reproduce that
+        # layout even when the source checkout has a different directory name.
+        with tempfile.TemporaryDirectory() as packages:
+            (Path(packages) / "ridulian").symlink_to(Path(__file__).resolve().parent, target_is_directory=True)
+            with patch.object(sys, "path", [packages, *sys.path]):
+                control.set_expanded(True)
         panel = control.get_child()
         self.assertEqual(panel.root, folder)
         self.assertIsNone(panel.process)
