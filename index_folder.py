@@ -23,12 +23,13 @@ BUILD_MARKERS = {
     "build": ("build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "pubspec.yaml"),
     "deps": ("mix.exs",),
 }
-# Document formats supported by LOA's extractor. Automatic discovery skips
-# extensionless files; the operator may still ingest a known text file directly.
+# Discovery selects known document extensions. Semantic Engine also accepts
+# explicit paths to plain-text files without extensions.
 DOCUMENTS = frozenset("""
     .txt .md .markdown .rst .log .tex .org .yaml .yml .ini .cfg .csv .tsv .json
     .xml .html .htm .rtf .doc .docx .odt .pdf .epub .eml
 """.split())
+SYSTEM_SEMANTIC_ENGINE = Path("/usr/lib/ridulian-index/semantic-engine")
 MAX_FILES = 64
 MAX_ENTRIES = 4096
 MAX_DEPTH = 6
@@ -57,7 +58,7 @@ def semantic_command():
     else:
         data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
         workspace = Path(__file__).resolve().parent.parent
-        candidates = [Path("/usr/lib/ridulian-index/semantic-engine")]
+        candidates = [SYSTEM_SEMANTIC_ENGINE]
         for name in ("semantic-engine", "loa-semantic"):
             candidates.append(workspace / name)
             installed = shutil.which(name)

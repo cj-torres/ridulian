@@ -15,10 +15,17 @@ class ScopeTest(unittest.TestCase):
             root = Path(tmp)
             canonical = root / "semantic-engine"
             legacy = root / "loa-semantic"
-            for path in (canonical, legacy):
+            packaged = root / "usr/lib/ridulian-index/semantic-engine"
+            packaged.parent.mkdir(parents=True)
+            for path in (canonical, legacy, packaged):
                 path.touch(mode=0o755)
-            with patch.object(index, "__file__", str(root / "src/ridulian/index_folder.py")), \
-                    patch.dict(os.environ, {"PATH": tmp, "XDG_DATA_HOME": tmp}, clear=True):
+            with (
+                patch.object(index, "SYSTEM_SEMANTIC_ENGINE", packaged),
+                patch.object(index, "__file__", str(root / "src/ridulian/index_folder.py")),
+                patch.dict(os.environ, {"PATH": tmp, "XDG_DATA_HOME": tmp}, clear=True),
+            ):
+                self.assertEqual(index.semantic_command(), str(packaged))
+                packaged.unlink()
                 self.assertEqual(index.semantic_command(), str(canonical))
                 os.environ["RIDULIAN_LOA_SEMANTIC"] = str(legacy)
                 self.assertEqual(index.semantic_command(), str(legacy))
